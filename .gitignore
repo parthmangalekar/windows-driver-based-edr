@@ -1,0 +1,55 @@
+# Visual Studio and native build output
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+[Dd]ebug/
+[Rr]elease/
+build/
+out/
+artifacts/
+*.obj
+*.pch
+*.pdb
+*.ilk
+*.tlog
+*.lastbuildstate
+*.binlog
+*.exe
+*.dll
+*.lib
+*.exp
+
+# Driver packages, signing material and local diagnostics
+*.sys
+*.cat
+*.pfx
+*.p12
+*.pvk
+*.key
+*.dmp
+*.etl
+*.evtx
+*.log
+
+# Rust
+target/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+Thumbs.db
+Desktop.ini

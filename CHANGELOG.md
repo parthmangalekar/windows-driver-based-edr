@@ -1,0 +1,19 @@
+# Changelog
+
+## 2026-12-19 — Phase 1 · Development records
+
+- Added a project handoff and changelog. Updated contributor guidance to require a review at the start of each session and updates before closing it.
+- Checked the initial history against the setup commit, driver source, build records and lifecycle guide.
+
+## 2026-12-19 — Phase 1 · KMDF driver lifecycle
+
+- Added a minimal non-PnP driver with KMDF initialization, error reporting, lifecycle logging and an unload callback.
+- Added a Visual Studio solution, a PowerShell build script and a guide to building the driver and managing its lifecycle.
+- Fixed missing kernel headers by checking the alternate registered Windows Kits location for WDK build files.
+- Debug and Release x64 builds passed with zero warnings or errors. Binary inspection confirmed the x64 native format and KMDF imports.
+- The build script passed syntax validation. Direct script execution and driver runtime behavior remain unverified.
+
+## 2026-12-19 — Phase 0 · Project setup
+
+- Created the repository structure, ignore rules, architecture overview and development conventions.
+- Verified the matching SDK and WDK with Visual Studio 2026. MSBuild resolved the x64 driver toolset, and MSVC parsed the kernel and KMDF headers with warnings treated as errors.

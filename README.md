@@ -2,7 +2,17 @@
 
 An experimental endpoint detection and response (EDR) project for defensive research on Windows 11 x64.
 
-**Phase 0 · Environment and repository setup.** This repository contains the project plan and directory structure. There is no driver, service, build target, or test suite yet.
+**Phase 1 · KMDF driver lifecycle.** The C driver initializes KMDF and logs initialization, failure and unload events. Debug and Release x64 builds have passed. Runtime behavior remains untested. There is no monitoring, service, device interface or test suite yet.
+
+## Build the driver
+
+From the repository root in PowerShell, run the following to build both unsigned configurations.
+
+```powershell
+.\scripts\build-driver.ps1
+```
+
+Alternatively, open `driver/Edr.sln` in Visual Studio 2026, select x64 and use **Build Solution**. See the [Phase 1 guide](docs/phase-1.md) for direct MSBuild commands, output paths and lifecycle details.
 
 ## Research objectives
 

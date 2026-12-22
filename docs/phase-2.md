@@ -60,6 +60,37 @@ storage is exhausted, count the loss and return without waiting. No callback
 may reference shared state after releasing its lifetime protection. Phase 2.1
 allocates no storage and defines no transport.
 
+## Internal event version 1
+
+[ProcessEvent.h](../driver/ProcessEvent.h) defines a driver-only value with
+natural x64 alignment of 8 bytes and a size of 552 bytes. Compile-time checks
+cover every offset, alignment and total size. Increment the internal version
+when layout or meaning changes. Reject unknown versions, types and flag bits
+before interpreting the remaining fields. Never export the raw structure.
+
+| Offset | Field | Type | Meaning |
+| ---: | --- | --- | --- |
+| 0 | Version | UINT16 | 1 |
+| 2 | Type | UINT16 | 1 creation, 2 termination |
+| 4 | Flags | UINT16 | 1 parent present, 2 image truncated locally, 4 exact image name |
+| 6 | ImageLengthBytes | UINT16 | Even byte count from 0 through 520 |
+| 8 | ProcessId | UINT64 | Numeric PID converted through ULONG_PTR |
+| 16 | ParentProcessId | UINT64 | Same conversion, zero when absent |
+| 24 | TimestampUtc100ns | INT64 | 100 ns intervals since 1601-01-01 UTC |
+| 32 | ImageName | WCHAR[260] | Counted UTF-16 code units, unused bytes zero |
+
+Set the parent flag only for a supplied parent ID. Termination leaves flags,
+parent, image length and image storage zero. Treat a missing image descriptor,
+null buffer, empty or odd byte length, or Length exceeding MaximumLength as
+absent. Leave both image flags clear in that case.
+
+For a valid image, copy at most 520 bytes from the counted source. This is
+a storage budget, independent of Windows path limits. When shortening, omit
+a trailing high surrogate at the cut and set the truncation flag. Record the
+actual bytes copied. Set the exact flag only if FileOpenNameAvailable is true
+and the complete name fits. Otherwise the source may itself be partial.
+Treat the name as untrusted data and never scan past the count for a null.
+
 ## Verification still required
 
 Use synthetic inputs for missing and oversized names, malformed lengths,

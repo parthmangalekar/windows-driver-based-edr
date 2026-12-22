@@ -1,5 +1,6 @@
 #include <ntddk.h>
 #include <wdf.h>
+#include "ProcessEvent.h"
 
 DRIVER_INITIALIZE DriverEntry;
 static EVT_WDF_DRIVER_UNLOAD EdrEvtDriverUnload;

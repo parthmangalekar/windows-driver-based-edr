@@ -2,7 +2,15 @@
 
 An experimental endpoint detection and response (EDR) project for defensive research on Windows 11 x64.
 
-**Phase 1 · KMDF driver lifecycle.** The C driver initializes KMDF and logs initialization, failure and unload events. Debug and Release x64 builds have passed. Runtime behavior remains untested. There is no monitoring, service, device interface or test suite yet.
+**Phase 2.1 · Process monitoring design and event definitions.** The C driver initializes KMDF and logs lifecycle events. Both x64 builds check the internal process event layout. There is no callback registration, event collection, device interface, service or runtime verification yet.
+
+## Process monitoring roadmap
+
+The [Phase 2 design](docs/phase-2.md) covers notification lifetime, optional metadata and ownership. Three proposed milestones remain.
+
+- **2.2** Build and test event construction using synthetic creation and termination inputs, including absent and truncated names.
+- **2.3** Integrate observation-only notifications, registration failure handling and synchronized teardown.
+- **2.4** Verify process churn, failure paths and unload in a separately authorized disposable VM. Record the results before starting kernel-to-user communication.
 
 ## Build the driver
 

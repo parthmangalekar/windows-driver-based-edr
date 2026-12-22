@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Phase 2.1 · Process monitoring architecture and event definitions
+
+- Documented the planned process notification lifecycle, registration failures, concurrent access and cleanup.
+- Defined version 1 creation and termination events with optional parent and image metadata. Added compile-time checks for field offsets, capacity, alignment and size.
+- Rebuilt unsigned Debug and Release x64 with zero warnings or errors. Both native images import KMDF and neither imports process notification registration. No callbacks were registered and no driver was loaded.
+
 ## 2026-12-19 — Phase 1 · Development records
 
 - Added a project handoff and changelog. Updated contributor guidance to require a review at the start of each session and updates before closing it.

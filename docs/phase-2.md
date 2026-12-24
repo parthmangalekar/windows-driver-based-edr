@@ -1,6 +1,6 @@
 # Phase 2 · Process monitoring
 
-Phase 2.1 defines the internal event and the design below. The driver still
+Phase 2.2 implements event construction for the design below. The driver still
 only initializes and unloads. It registers no notification routine.
 
 ## Notification source
@@ -57,8 +57,8 @@ Keep borrowed memory access outside spin locks. Under a short lock, recheck
 the stopping flag and transfer only a completed value into driver-owned
 nonpaged storage if a consumer exists. Discard it on shutdown. If bounded
 storage is exhausted, count the loss and return without waiting. No callback
-may reference shared state after releasing its lifetime protection. Phase 2.1
-allocates no storage and defines no transport.
+may reference shared state after releasing its lifetime protection. Phase 2.2
+uses caller-owned storage and defines no transport.
 
 ## Internal event version 1
 
@@ -91,9 +91,32 @@ actual bytes copied. Set the exact flag only if FileOpenNameAvailable is true
 and the complete name fits. Otherwise the source may itself be partial.
 Treat the name as untrusted data and never scan past the count for a null.
 
-## Verification still required
+## Constructing an event
 
-Use synthetic inputs for missing and oversized names, malformed lengths,
-parent absence and termination. Exercise registration failure and teardown
-ordering separately. Only an explicitly authorized disposable VM can verify
-delivery, concurrent process churn and unload with notifications in flight.
+Call [EdrBuildProcessEvent](../driver/ProcessEvent.c) at PASSIVE_LEVEL with
+exclusive writable output. The descriptor and aligned input buffer must be
+stable, readable kernel memory independent of that output for the entire
+call. Descriptor checks cannot establish pointer validity.
+
+The constructor clears all 552 bytes before checking the type. Null output
+or an unknown type returns FALSE. A valid type returns TRUE even if optional
+metadata is absent. Supply the PID and observation timestamp by value.
+Pass zero for an unknown parent. Termination ignores all creation metadata.
+No allocation, clock read or shared state is required.
+
+An unpaired surrogate in the inspected prefix discards the whole image and
+preserves the other fields. Validation reads at most 260 UTF-16 units plus
+one lookahead when a high surrogate lands at the boundary. A valid pair
+that straddles the cut is omitted in full. The discarded suffix beyond this
+check is never scanned. Embedded nulls count towards the source length.
+
+## Verification
+
+The [Python suite](../tests/test_process_event.py) compiles the same C file
+with SDK declarations in place of kernel headers. It compares the full
+event against expected bytes and checks guards around the output. See the
+[test command](../README.md#test-process-event-construction).
+
+Exercise registration failure and teardown ordering separately. Reserve
+delivery, process churn and unload with notifications in flight for an
+explicitly authorized disposable VM.

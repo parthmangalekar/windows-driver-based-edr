@@ -2,13 +2,12 @@
 
 An experimental endpoint detection and response (EDR) project for defensive research on Windows 11 x64.
 
-**Phase 2.1 · Process monitoring design and event definitions.** The C driver initializes KMDF and logs lifecycle events. Both x64 builds check the internal process event layout. There is no callback registration, event collection, device interface, service or runtime verification yet.
+**Phase 2.2 · Process event construction and validation.** The driver project includes a process event constructor tested with synthetic inputs in user mode. DriverEntry still only initializes KMDF and logs lifecycle events. There is no process callback registration, event collection, device interface, service or kernel runtime verification yet.
 
 ## Process monitoring roadmap
 
-The [Phase 2 design](docs/phase-2.md) covers notification lifetime, optional metadata and ownership. Three proposed milestones remain.
+The [Phase 2 design](docs/phase-2.md) covers notification lifetime, event construction and ownership. Two proposed milestones remain.
 
-- **2.2** Build and test event construction using synthetic creation and termination inputs, including absent and truncated names.
 - **2.3** Integrate observation-only notifications, registration failure handling and synchronized teardown.
 - **2.4** Verify process churn, failure paths and unload in a separately authorized disposable VM. Record the results before starting kernel-to-user communication.
 
@@ -21,6 +20,16 @@ From the repository root in PowerShell, run the following to build both unsigned
 ```
 
 Alternatively, open `driver/Edr.sln` in Visual Studio 2026, select x64 and use **Build Solution**. See the [Phase 1 guide](docs/phase-1.md) for direct MSBuild commands, output paths and lifecycle details.
+
+## Test process event construction
+
+From the repository root in x64 Developer PowerShell with 64-bit Python 3 and MSVC, run
+
+```powershell
+python tests/test_process_event.py
+```
+
+The suite compiles the driver's ProcessEvent.c into a user-mode DLL under tests/build/ and checks synthetic events without installing or loading the driver. It uses only the Python standard library and the Windows build tools.
 
 ## Research objectives
 
@@ -47,7 +56,7 @@ The first interface design should define record sizes, version handling, access 
 
 Use Visual Studio Community 2026 with the x64 MSVC tools, Spectre-mitigated libraries, MSBuild and WDK integration. The selected Windows SDK and WDK release is **10.0.28000.3231**. Its MSBuild target platform version is `10.0.28000.0`. See Microsoft's [WDK compatibility table](https://learn.microsoft.com/windows-hardware/drivers/other-wdk-downloads).
 
-The planned service requires Rust and Cargo for `x86_64-pc-windows-msvc`. The test harness will require Python 3. From an x64 Developer PowerShell session, check tool availability with the following commands.
+The planned service requires Rust and Cargo for `x86_64-pc-windows-msvc`. The test harness requires 64-bit Python 3. From an x64 Developer PowerShell session, check tool availability with the following commands.
 
 ```powershell
 Get-Command cl.exe, link.exe, MSBuild.exe

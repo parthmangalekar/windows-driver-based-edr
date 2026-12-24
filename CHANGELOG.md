@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Phase 2.2 · Process event construction and validation
+
+- Added allocation-free creation and termination event construction with deterministic initialization and unchanged version 1 layout.
+- Bounded UTF-16 image copies, preserved complete surrogate pairs at truncation and omitted malformed image metadata.
+- Passed 18 synthetic tests against the C constructor in user mode. Unsigned Debug and Release x64 rebuilds passed with zero warnings or errors. Kernel runtime behavior remains unverified.
+
 ## 2026-12-20 — Phase 2.1 · Process monitoring architecture and event definitions
 
 - Documented the planned process notification lifecycle, registration failures, concurrent access and cleanup.

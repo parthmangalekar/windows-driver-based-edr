@@ -91,6 +91,56 @@ class ProcessEventTests(unittest.TestCase):
     def test_null_destination(self):
         self.assertEqual(self.construct(None, CREATE, PID, TIME, 0, None, False), 0)
 
+    def test_empty_name(self):
+        self.check_event(image=name(""), exact=True)
+
+    def test_null_buffer(self):
+        self.check_event(image=UnicodeString(2, 2, None), exact=True)
+
+    def test_odd_length(self):
+        image = name("ab")
+        image.length = 3
+        self.check_event(image=image, exact=True)
+
+    def test_length_exceeds_maximum(self):
+        image = name("ab")
+        image.maximum = 2
+        self.check_event(image=image, exact=True)
+
+    def test_counted_name(self):
+        image = name("a\0bignored")
+        image.length = 6
+        self.check_event(image=image, retained="a\0b")
+
+    def test_capacity_boundaries(self):
+        for units in (259, 260, 261, 32767):
+            with self.subTest(units=units):
+                text = "a" * units
+                flag = EXACT if units <= 260 else TRUNCATED
+                self.check_event(parent=PARENT, image=name(text), exact=True,
+                                 flags=HAS_PARENT | flag, retained=text[:260])
+
+    def test_surrogate_pair_fits(self):
+        text = "x" * 258 + "\U0001f600"
+        self.check_event(image=name(text), exact=True, flags=EXACT, retained=text)
+
+    def test_surrogate_pair_straddles_cut(self):
+        prefix = "x" * 259
+        self.check_event(image=name(prefix + "\U0001f600"), exact=True,
+                         flags=TRUNCATED, retained=prefix)
+
+    def test_invalid_surrogates_preserve_parent(self):
+        for text in ("a\ud800", "a\udfff", "\ud800x", "\ud800\ud800",
+                     "x" * 259 + "\ud800y", "x" * 259 + "\udfffy"):
+            with self.subTest(text=text):
+                self.check_event(parent=PARENT, image=name(text), exact=True,
+                                 flags=HAS_PARENT)
+
+    def test_discarded_suffix_is_ignored(self):
+        prefix = "z" * 260
+        self.check_event(image=name(prefix + "\udfff"), flags=TRUNCATED,
+                         retained=prefix)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

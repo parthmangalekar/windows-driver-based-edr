@@ -48,7 +48,9 @@
   <ItemGroup>
     <ClCompile Include="Driver.c" />
     <ClCompile Include="ProcessEvent.c" />
+    <ClCompile Include="ProcessMonitor.c" />
     <ClInclude Include="ProcessEvent.h" />
+    <ClInclude Include="ProcessMonitor.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Target Name="CheckDriverToolset" BeforeTargets="PrepareForBuild" Condition="'$(TargetExt)'!='.sys'">

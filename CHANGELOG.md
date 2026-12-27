@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Phase 2.3 · Process callback integration
+
+- Enabled image integrity checks and connected observation-only process notifications to the existing event constructor. Added precise observation timestamps and aggregate unload diagnostics.
+- Propagated startup failures and paired successful registration with synchronous removal during KMDF unload.
+- Passed 18 constructor tests and seven user-mode simulations. Debug and Release x64 rebuilds and MSVC driver analysis passed with zero warnings, errors or reported defects. Verified the integrity flag and notification and clock imports. Images remain unsigned and kernel execution is unverified.
+
 ## 2026-12-20 — Phase 2.2 · Process event construction and validation
 
 - Added allocation-free creation and termination event construction with deterministic initialization and unchanged version 1 layout.

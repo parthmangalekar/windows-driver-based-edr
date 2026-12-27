@@ -29,6 +29,8 @@ Both builds treat compiler warnings as errors. The project checks the alternate 
 
 ## Lifecycle and ownership
 
+This section describes the original Phase 1 baseline. See the [current process monitor lifecycle](phase-2.md#start-rollback-and-unload) for registration after framework startup and removal during unload.
+
 1. Windows calls `DriverEntry` at `PASSIVE_LEVEL`. The driver passes the system-owned driver object and registry path to KMDF without retaining pointers. It never reads or monitors registry values.
 2. `WDF_DRIVER_CONFIG_INIT` initializes a stack-local configuration. This software-only driver has no hardware to enumerate, so it uses `WdfDriverInitNonPnpDriver`, omits the device-add callback and registers `EdrEvtDriverUnload`.
 3. [WdfDriverCreate](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdfdriver/nf-wdfdriver-wdfdrivercreate) creates the framework driver object. On failure, the driver logs the hexadecimal status and returns it immediately. No driver-owned allocations need rollback. On success it logs initialization and returns the framework status.

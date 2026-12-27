@@ -2,14 +2,11 @@
 
 An experimental endpoint detection and response (EDR) project for defensive research on Windows 11 x64.
 
-**Phase 2.2 · Process event construction and validation.** The driver project includes a process event constructor tested with synthetic inputs in user mode. DriverEntry still only initializes KMDF and logs lifecycle events. There is no process callback registration, event collection, device interface, service or kernel runtime verification yet.
+**Phase 2.3 · Process callback integration.** The driver registers an observation-only process notification routine after KMDF initialization. It builds each event locally and keeps only aggregate counts for unload diagnostics. Builds, static analysis and user-mode simulations have passed. Kernel execution remains unverified.
 
 ## Process monitoring roadmap
 
-The [Phase 2 design](docs/phase-2.md) covers notification lifetime, event construction and ownership. Two proposed milestones remain.
-
-- **2.3** Integrate observation-only notifications, registration failure handling and synchronized teardown.
-- **2.4** Verify process churn, failure paths and unload in a separately authorized disposable VM. Record the results before starting kernel-to-user communication.
+The [Phase 2 guide](docs/phase-2.md) covers notification lifetime, image integrity, failure paths and ownership. Phase 2.4 will require a separately authorized disposable VM and an appropriately signed image to verify process churn, diagnostics and unload. There is no event buffer, device interface or service.
 
 ## Build the driver
 
@@ -21,15 +18,17 @@ From the repository root in PowerShell, run the following to build both unsigned
 
 Alternatively, open `driver/Edr.sln` in Visual Studio 2026, select x64 and use **Build Solution**. See the [Phase 1 guide](docs/phase-1.md) for direct MSBuild commands, output paths and lifecycle details.
 
-## Test process event construction
+Both configurations enable /INTEGRITYCHECK. The unsigned binaries are for inspection only.
+
+## Test process monitoring
 
 From the repository root in x64 Developer PowerShell with 64-bit Python 3 and MSVC, run
 
 ```powershell
-python tests/test_process_event.py
+python -m unittest discover -s tests -v
 ```
 
-The suite compiles the driver's ProcessEvent.c into a user-mode DLL under tests/build/ and checks synthetic events without installing or loading the driver. It uses only the Python standard library and the Windows build tools.
+The constructor tests build a user-mode DLL. The lifecycle tests also require the selected WDK and KMDF headers and build a user-mode executable with simulated system calls. Both use tests/build/ and require no driver installation or loading.
 
 ## Research objectives
 

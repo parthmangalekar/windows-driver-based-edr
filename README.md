@@ -6,7 +6,7 @@ An experimental endpoint detection and response (EDR) project for defensive rese
 
 ## Process monitoring roadmap
 
-The [Phase 2 guide](docs/phase-2.md) covers notification lifetime, image integrity, failure paths and ownership. Phase 2.4 will require a separately authorized disposable VM and an appropriately signed image to verify process churn, diagnostics and unload. There is no event buffer, device interface or service.
+The [Phase 2 guide](docs/phase-2.md) covers notification lifetime, image integrity, failure paths and ownership. The [Phase 2.4 runtime checklist](docs/phase-2-runtime.md) separates host preparation from guest tests. Live checks remain blocked pending authorization, isolation, an approved signed image and debugger readiness. There is no event buffer, device interface or service.
 
 ## Build the driver
 

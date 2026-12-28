@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Phase 2.4 · Isolated runtime verification readiness
+
+- Added host and guest prerequisites, expected diagnostics, seven manual runtime cases and recovery criteria.
+- Checked the project, host tools, existing images and VM inventory. Both images remain unsigned. Network isolation and debugger readiness remain open. No live tests ran.
+
 ## 2026-12-20 — Phase 2.3 · Process callback integration
 
 - Enabled image integrity checks and connected observation-only process notifications to the existing event constructor. Added precise observation timestamps and aggregate unload diagnostics.

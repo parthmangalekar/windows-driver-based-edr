@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 — Phase 2.4 · Test driver preparation
+
+- Documented separate Debug output, test signing, symbol checks and deployment hashes. Preserved existing unsigned builds.
+- Rebuilt Debug x64 without warnings or errors. All 25 synthetic tests passed. Verified matching symbols, image integrity flag, embedded signature and digest.
+- Host trust checks rejected the self-signed chain as expected. Guest acceptance and runtime behavior remain unverified.
+
 ## 2026-12-21 — Phase 2.4 · Isolated runtime verification readiness
 
 - Added host and guest prerequisites, expected diagnostics, seven manual runtime cases and recovery criteria.

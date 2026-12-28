@@ -1,10 +1,14 @@
 # Phase 2.4 — Isolated runtime verification
 
-**Readiness only, 2026-12-21. Live testing is blocked.** Neither build has
+**Preparation only, 2026-12-21. Live testing is blocked.** Neither build has
 run in the guest. All cases below are pending. Keep these manual checks out
 of test discovery. Never use the host as the driver target.
 
-## Host review
+## Initial host review before test signing
+
+This inventory predates guest debugging setup. Recheck the current baseline
+before testing. The [host preparation guide](phase-2-preparation.md) covers
+the separate test-signed Debug copy. Original project builds remain unsigned.
 
 - [x] Both solution configurations build x64. Edr.vcxproj selects the
   WindowsKernelModeDriver10.0 toolset, Desktop KMDF 1.33, Windows10 target,
@@ -54,12 +58,15 @@ Stop at any unchecked gate before conducting driver tests.
   Keep keys outside the VM and repository. Review Microsoft's
   [driver signing policy](https://learn.microsoft.com/windows-hardware/drivers/install/kernel-mode-code-signing-policy--windows-vista-and-later-).
   Do not relax boot protections or trust a new certificate to get a pass.
-- [ ] For a standalone embedded-signed image, run the following from
+- [ ] For a standalone embedded-signed image under standard policy, run the following from
   the candidate directory in x64 Developer PowerShell. Require successful
   [kernel signature verification](https://learn.microsoft.com/windows-hardware/drivers/devtest/signtool),
   native x64, Check integrity, expected KMDF binding, process notification
   and precise time imports, and matching symbols. Record the signed hash.
-  Guest policy acceptance remains a separate check.
+  Guest policy acceptance remains a separate check. For the isolated
+  test-signing path, record the host trust failure separately, require
+  independent signature and digest checks as described in the preparation
+  guide and obtain explicit approval for the guest test policy before use.
 
 ```powershell
 signtool.exe verify /kp /v .\Edr.sys

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 — Phase 3.1 · Shared event protocol
+
+- Moved the unchanged 552-byte process event layout into a shared Windows header and defined a 32-byte versioned telemetry batch header. Added size, alignment and offset checks.
+- Documented framing and counter semantics. Added user-mode C and C++ tests for malformed batches, arithmetic overflow and UTF-16 boundaries.
+- All 33 tests passed. Unsigned Debug and Release x64 rebuilds completed with zero warnings or errors. No live driver tests ran in this phase.
+
 ## 2026-12-21 — Phase 2.4 · Test driver preparation
 
 - Documented separate Debug output, test signing, symbol checks and deployment hashes. Preserved existing unsigned builds.

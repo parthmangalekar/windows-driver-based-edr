@@ -2,11 +2,11 @@
 
 An experimental endpoint detection and response (EDR) project for defensive research on Windows 11 x64.
 
-**Phase 2.3 · Process callback integration.** The driver registers an observation-only process notification routine after KMDF initialization. It builds each event locally and keeps only aggregate counts for unload diagnostics. Builds, static analysis and user-mode simulations have passed. Kernel execution remains unverified.
+**Phase 3.1 · Shared event protocol.** The [protocol guide](docs/protocol.md) specifies the existing 552-byte process event and a 32-byte telemetry batch header. The driver continues to build events locally and retain only aggregate counts for unload diagnostics.
 
 ## Process monitoring roadmap
 
-The [Phase 2 guide](docs/phase-2.md) covers notification lifetime, image integrity, failure paths and ownership. The [Phase 2.4 runtime checklist](docs/phase-2-runtime.md) separates host preparation from guest tests. Live checks remain blocked pending authorization, isolation, an approved signed image and debugger readiness. There is no event buffer, device interface or service.
+The [Phase 2 guide](docs/phase-2.md) covers notification lifetime, image integrity, failure paths and ownership. The [Phase 2.4 runtime checklist](docs/phase-2-runtime.md) separates host preparation from guest tests. There is no event buffer, device interface or service.
 
 ## Build the driver
 
@@ -28,7 +28,7 @@ From the repository root in x64 Developer PowerShell with 64-bit Python 3 and MS
 python -m unittest discover -s tests -v
 ```
 
-The constructor tests build a user-mode DLL. The lifecycle tests also require the selected WDK and KMDF headers and build a user-mode executable with simulated system calls. Both use tests/build/ and require no driver installation or loading.
+The constructor tests build a user-mode DLL. The lifecycle tests also require the selected WDK and KMDF headers and build a user-mode executable with simulated system calls. Protocol tests compile the same reader as Windows C and C++. All use tests/build/ and require no driver installation or loading.
 
 ## Research objectives
 
@@ -43,13 +43,14 @@ The C driver will collect selected system events and pass them to a Rust service
 | Directory | Planned responsibility |
 | --- | --- |
 | `driver/` | Kernel-mode C sources, driver project and packaging inputs |
+| `shared/` | Fixed-width event and batch definitions for kernel and user mode |
 | `service/` | Rust Windows service, event ingestion and alert output |
 | `detection/` | Detection rules and their expected behavior |
 | `tests/` | Python tests, synthetic fixtures and replay scenarios |
 | `docs/` | Design decisions, event formats and lab procedures |
 | `scripts/` | Repeatable setup checks and build automation |
 
-The first interface design should define record sizes, version handling, access controls and how the service observes dropped events. Collection must remain bounded when the service is slow or unavailable. Automated response actions are outside the initial scope.
+Future transport work must define access controls, resource limits and stream boundaries. Collection must remain bounded when the service is slow or unavailable. Automated response actions are outside the initial scope.
 
 ## Development environment
 

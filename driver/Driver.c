@@ -29,8 +29,6 @@ DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING RegistryPath)
     // cleans up its driver object when DriverEntry returns the failure.
     status = EdrStartProcessMonitor();
     if (!NT_SUCCESS(status)) {
-        DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
-                   "Edr: process registration failed (0x%08X)\n", (ULONG)status);
         return status;
     }
 

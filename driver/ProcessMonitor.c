@@ -1,14 +1,13 @@
 #include "ProcessMonitor.h"
 #include "ProcessEvent.h"
+#include "EventQueue.h"
 
 // Only lifecycle code touches registration ownership. Counters are ready
 // before registration, including callbacks delivered before start returns.
 static BOOLEAN EdrRegistered;
-static volatile LONG64 EdrCreations;
-static volatile LONG64 EdrTerminations;
 
 // PASSIVE_LEVEL with normal kernel APCs disabled. Borrow inputs only for
-// this call. Each invocation owns its event and discards it before return.
+// this call. Publish only a complete, self-contained value.
 _IRQL_requires_(PASSIVE_LEVEL)
 static VOID
 EdrProcessNotify(
@@ -30,11 +29,7 @@ EdrProcessNotify(
             CreateInfo ? (UINT64)(ULONG_PTR)CreateInfo->ParentProcessId : 0,
             CreateInfo ? CreateInfo->ImageFileName : NULL,
             (BOOLEAN)(CreateInfo && CreateInfo->FileOpenNameAvailable))) {
-        if (event.Type == EDR_PROCESS_CREATE) {
-            InterlockedIncrement64(&EdrCreations);
-        } else {
-            InterlockedIncrement64(&EdrTerminations);
-        }
+        (void)EdrQueueEnqueue(&event);
     }
 }
 
@@ -48,11 +43,19 @@ EdrStartProcessMonitor(VOID)
         return STATUS_INVALID_DEVICE_STATE;
     }
 
-    EdrCreations = 0;
-    EdrTerminations = 0;
+    status = EdrQueueInitialize();
+    if (!NT_SUCCESS(status)) {
+        DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
+                   "Edr: queue initialization failed (0x%08X)\n", (ULONG)status);
+        return status;
+    }
     status = PsSetCreateProcessNotifyRoutineEx(EdrProcessNotify, FALSE);
     if (NT_SUCCESS(status)) {
         EdrRegistered = TRUE;
+    } else {
+        EdrQueueCleanup();
+        DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
+                   "Edr: process registration failed (0x%08X)\n", (ULONG)status);
     }
     return status;
 }
@@ -70,10 +73,19 @@ EdrStopProcessMonitor(VOID)
     // No locks held. Successful removal drains all in-flight invocations.
     status = PsSetCreateProcessNotifyRoutineEx(EdrProcessNotify, TRUE);
     if (NT_SUCCESS(status)) {
+        EDR_QUEUE_STATS stats;
         EdrRegistered = FALSE;
+        EdrQueueShutdown();
+        EdrQueueSnapshot(&stats);
         DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_INFO_LEVEL,
-                   "Edr: process notifications stopped, creates=%I64d exits=%I64d\n",
-                   EdrCreations, EdrTerminations);
+                   "Edr: process notifications stopped, creates=%I64u exits=%I64u\n",
+                   stats.Creations, stats.Terminations);
+        DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_INFO_LEVEL,
+                   "Edr: produced=%I64u enqueued=%I64u dropped=%I64u dequeued=%I64u "
+                   "high_water=%lu remaining_discarded=%I64u\n",
+                   stats.Produced, stats.Enqueued, stats.Dropped, stats.Dequeued,
+                   stats.HighWater, stats.Discarded);
+        EdrQueueCleanup();
     }
     return status;
 }

@@ -3,6 +3,7 @@
 #include <ntddk.h>
 #include <wdf.h>
 #include "../driver/ProcessEvent.c"
+#include "QueueSimulation.h"
 
 static NTSTATUS FrameworkStatus, RegisterStatus, RemoveStatus;
 static PFN_WDF_DRIVER_UNLOAD Unload;
@@ -83,6 +84,12 @@ int main(int argc, char **argv)
     NTSTATUS status;
 
     CHECK(argc == 2);
+    if (strcmp(argv[1], "allocation") == 0) {
+        FailAllocation = TRUE;
+        CHECK(DriverEntry(&driver, &path) == STATUS_INSUFFICIENT_RESOURCES);
+        CHECK(!Starts && !Registered && !Allocations && !Frees && Errors == 1);
+        return 0;
+    }
     if (strcmp(argv[1], "framework") == 0) {
         FrameworkStatus = STATUS_INSUFFICIENT_RESOURCES;
         CHECK(DriverEntry(&driver, &path) == FrameworkStatus);
@@ -94,6 +101,7 @@ int main(int argc, char **argv)
         CHECK(DriverEntry(&driver, &path) == RegisterStatus);
         CHECK(Starts == 1 && !Registered && !EdrRegistered && Errors == 1);
         CHECK(EdrStopProcessMonitor() == STATUS_SUCCESS && !Stops);
+        CHECK(Allocations == 1 && Frees == 1 && !Queue.Records);
         return 0;
     }
 
@@ -107,9 +115,10 @@ int main(int argc, char **argv)
         RemoveStatus = STATUS_INVALID_PARAMETER;
         Unload(NULL);
         CHECK(Stops == 1 && Registered && EdrRegistered && Errors == 1 && Messages == 1);
+        CHECK(Queue.Records && !Queue.Stopped && !Frees);
         return 0;
     } else if (DuringTransition) {
-        CHECK(EdrTerminations == 1 && LastEvent.ProcessId == 42);
+        CHECK(Queue.Stats.Terminations == 1 && LastEvent.ProcessId == 42);
     } else if (strcmp(argv[1], "events") == 0) {
         info.Size = sizeof(info);
         info.ParentProcessId = (HANDLE)99;
@@ -123,18 +132,21 @@ int main(int argc, char **argv)
         CHECK(LastEvent.ParentProcessId == 99 && LastEvent.ImageLengthBytes == image.Length);
         CHECK(LastEvent.Flags == (EDR_PROCESS_HAS_PARENT | EDR_PROCESS_IMAGE_EXACT));
         CHECK(memcmp(LastEvent.ImageName, image.Buffer, image.Length) == 0);
+        CHECK(memcmp(&Storage[0], &LastEvent, sizeof(LastEvent)) == 0);
         Registered(NULL, (HANDLE)101, NULL);
         CHECK(LastEvent.Type == EDR_PROCESS_TERMINATE && LastEvent.ProcessId == 101);
         CHECK(!LastEvent.Flags && !LastEvent.ParentProcessId && !LastEvent.ImageLengthBytes);
-        CHECK(EdrCreations == 1 && EdrTerminations == 1 && Messages == 1);
+        CHECK(Queue.Stats.Creations == 1 && Queue.Stats.Terminations == 1 && Messages == 1);
     } else {
         return __LINE__;
     }
     Unload(NULL);
-    CHECK(!Registered && !EdrRegistered && Stops == 1 && !Errors && Messages == 2);
+    CHECK(!Registered && !EdrRegistered && Stops == 1 && !Errors && Messages == 3);
     CHECK(EdrStopProcessMonitor() == STATUS_SUCCESS && Stops == 1);
+    CHECK(Allocations == 1 && Frees == 1 && !Queue.Records);
     if (DuringTransition) {
-        CHECK(EdrTerminations == 2 && LastEvent.ProcessId == 43);
+        CHECK(Queue.Stats.Terminations == 2 && LastEvent.ProcessId == 43);
+        CHECK(Queue.Stats.Discarded == 2);
     }
     return 0;
 }

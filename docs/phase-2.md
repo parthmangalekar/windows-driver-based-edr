@@ -2,8 +2,7 @@
 
 Phase 2.3 connects [DriverEntry and unload](../driver/Driver.c) to the
 [process monitor](../driver/ProcessMonitor.c). The implementation builds
-and counts events. Only aggregate counts survive the callback. Verification
-so far covers unsigned builds, static analysis and user-mode simulations.
+and counts events. Phase 3.2 adds a [bounded queue](queue.md).
 
 ## Notification source
 
@@ -42,7 +41,7 @@ to the [rebuild commands](phase-1.md) for MSVC driver analysis.
 1. DriverEntry and EdrEvtDriverUnload serialize start and stop at PASSIVE_LEVEL.
    They alone access the registration flag. A failed WdfDriverCreate returns
    its status before any registration attempt.
-2. Start rejects duplicate ownership and initializes both counters before
+2. Start rejects duplicate ownership and initializes the queue and counters before
    calling PsSetCreateProcessNotifyRoutineEx with Remove set to FALSE. A
    notification can arrive before registration returns. Registration is the
    last fallible startup operation. Success records ownership.
@@ -71,8 +70,7 @@ only until return. Copy scalar values and bounded image bytes immediately.
 Never retain object pointers, string descriptors or handles.
 
 Each invocation uses one stack-local event. After a successful build it
-increments one aligned 64-bit counter with InterlockedIncrement64 and
-discards the event. There is no queue, worker or consumer to stop separately.
+offers the event to the ring, which counts it even on overflow.
 Callbacks can finish during removal. The OS removal wait protects their
 lifetime and makes the final counts stable. There is no per-event logging.
 Debugger output uses the IHV driver component, information level for start

@@ -3,8 +3,7 @@
 [EdrProtocol.h](../shared/EdrProtocol.h) defines the version 1 Windows x64
 layout for kernel C and user-mode C/C++. Include it directly for records.
 The driver-private [ProcessEvent.h](../driver/ProcessEvent.h) adds the event
-constructor. The driver still builds, counts and discards each event.
-There is no queue, transport, IOCTL or collector in this phase.
+constructor. The [bounded queue](queue.md) stores complete records.
 
 All offsets and sizes below are bytes. Integers use little-endian order.
 Use the default Windows x64 packing. Both structures require 8-byte

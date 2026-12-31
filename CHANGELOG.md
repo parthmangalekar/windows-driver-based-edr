@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Phase 3.2 · Bounded event queue
+
+- Added a 1,024-record nonpaged FIFO, saturating statistics, startup rollback and aggregate shutdown diagnostics.
+- Both unsigned x64 rebuilds passed without warnings or errors. All 40 host tests passed. Kernel checks remain pending Phase 3.7.
+
 ## 2026-12-21 — Phase 3.1 · Shared event protocol
 
 - Moved the unchanged 552-byte process event layout into a shared Windows header and defined a 32-byte versioned telemetry batch header. Added size, alignment and offset checks.

@@ -2,11 +2,11 @@
 
 An experimental endpoint detection and response (EDR) project for defensive research on Windows 11 x64.
 
-**Phase 3.1 · Shared event protocol.** The [protocol guide](docs/protocol.md) specifies the existing 552-byte process event and a 32-byte telemetry batch header. The driver continues to build events locally and retain only aggregate counts for unload diagnostics.
+**Phase 3.2 · Bounded queue.** The [queue](docs/queue.md) stores up to 1,024 [process events](docs/protocol.md) in nonpaged memory. A full queue drops incoming events and counts the loss.
 
 ## Process monitoring roadmap
 
-The [Phase 2 guide](docs/phase-2.md) covers notification lifetime, image integrity, failure paths and ownership. The [Phase 2.4 runtime checklist](docs/phase-2-runtime.md) separates host preparation from guest tests. There is no event buffer, device interface or service.
+The [Phase 2 guide](docs/phase-2.md) covers notification lifetime and image integrity. Live queue verification is pending Phase 3.7.
 
 ## Build the driver
 

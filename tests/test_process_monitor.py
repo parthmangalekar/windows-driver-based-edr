@@ -20,6 +20,9 @@ class ProcessMonitorTests(unittest.TestCase):
     def test_framework_failure(self):
         self.simulate("framework")
 
+    def test_control_failure(self):
+        self.simulate("control")
+
     def test_queue_allocation_failure(self):
         self.simulate("allocation")
 

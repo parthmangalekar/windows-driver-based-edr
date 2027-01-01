@@ -1,6 +1,7 @@
 #include <ntddk.h>
 #include <wdf.h>
 #include "ProcessMonitor.h"
+#include "Control.h"
 
 DRIVER_INITIALIZE DriverEntry;
 static EVT_WDF_DRIVER_UNLOAD EdrEvtDriverUnload;
@@ -25,13 +26,20 @@ DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING RegistryPath)
         return status;
     }
 
-    // Last fallible step. On failure no notification is owned, and KMDF
-    // cleans up its driver object when DriverEntry returns the failure.
+    status = EdrControlPrepare();
+    if (!NT_SUCCESS(status)) {
+        DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
+                   "Edr: control initialization failed (0x%08X)\n", (ULONG)status);
+        return status;
+    }
+    // Registration is the last fallible step. Do not open the device early.
     status = EdrStartProcessMonitor();
     if (!NT_SUCCESS(status)) {
+        EdrControlAbort();
         return status;
     }
 
+    EdrControlPublish();
     DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_INFO_LEVEL,
                "Edr: process notifications registered\n");
     return status;
@@ -46,6 +54,7 @@ EdrEvtDriverUnload(WDFDRIVER Driver)
 
     UNREFERENCED_PARAMETER(Driver);
 
+    EdrControlStop();
     status = EdrStopProcessMonitor();
     if (!NT_SUCCESS(status)) {
         // Unload cannot be vetoed. An unpaired removal is a lifecycle defect.

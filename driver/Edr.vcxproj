@@ -48,6 +48,11 @@
   <ItemGroup>
     <ClCompile Include="Driver.c" />
     <ClCompile Include="EventQueue.c" />
+    <ClCompile Include="Telemetry.c" />
+    <ClCompile Include="Control.c" />
+    <ClInclude Include="Telemetry.h" />
+    <ClInclude Include="Control.h" />
+    <ClInclude Include="..\shared\EdrIoctl.h" />
     <ClInclude Include="EventQueue.h" />
     <ClCompile Include="ProcessEvent.c" />
     <ClCompile Include="ProcessMonitor.c" />

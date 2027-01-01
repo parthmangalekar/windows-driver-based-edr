@@ -11,6 +11,30 @@ static PCREATE_PROCESS_NOTIFY_ROUTINE_EX Registered;
 static ULONG Starts, Stops, Errors, Messages;
 static BOOLEAN DuringTransition;
 static EDR_PROCESS_EVENT LastEvent;
+static BOOLEAN SimulateControlFailure, Prepared, Published, Purged;
+static ULONG Aborts;
+
+NTSTATUS EdrControlPrepare(VOID)
+{
+    Prepared = !SimulateControlFailure;
+    return SimulateControlFailure ? STATUS_INSUFFICIENT_RESOURCES : STATUS_SUCCESS;
+}
+
+VOID EdrControlPublish(VOID)
+{
+    Published = (BOOLEAN)(Prepared && Registered && Queue.Records);
+}
+
+VOID EdrControlStop(VOID)
+{
+    Purged = (BOOLEAN)(Published && Registered && Queue.Records);
+}
+
+VOID EdrControlAbort(VOID)
+{
+    ++Aborts;
+    Prepared = FALSE;
+}
 
 static NTSTATUS
 FakeFramework(PWDF_DRIVER_CONFIG config)
@@ -84,10 +108,17 @@ int main(int argc, char **argv)
     NTSTATUS status;
 
     CHECK(argc == 2);
+    if (strcmp(argv[1], "control") == 0) {
+        SimulateControlFailure = TRUE;
+        CHECK(DriverEntry(&driver, &path) == STATUS_INSUFFICIENT_RESOURCES);
+        CHECK(!Prepared && !Published && !Aborts && !Starts && !Allocations && Errors == 1);
+        return 0;
+    }
     if (strcmp(argv[1], "allocation") == 0) {
         FailAllocation = TRUE;
         CHECK(DriverEntry(&driver, &path) == STATUS_INSUFFICIENT_RESOURCES);
         CHECK(!Starts && !Registered && !Allocations && !Frees && Errors == 1);
+        CHECK(Aborts == 1 && !Published);
         return 0;
     }
     if (strcmp(argv[1], "framework") == 0) {
@@ -102,12 +133,14 @@ int main(int argc, char **argv)
         CHECK(Starts == 1 && !Registered && !EdrRegistered && Errors == 1);
         CHECK(EdrStopProcessMonitor() == STATUS_SUCCESS && !Stops);
         CHECK(Allocations == 1 && Frees == 1 && !Queue.Records);
+        CHECK(Aborts == 1 && !Published);
         return 0;
     }
 
     DuringTransition = (BOOLEAN)(strcmp(argv[1], "transition") == 0);
     status = DriverEntry(&driver, &path);
     CHECK(status == STATUS_SUCCESS && Unload && Registered && EdrRegistered);
+    CHECK(Published && !Aborts);
     CHECK(Starts == 1 && !Errors && Messages == 1);
     if (strcmp(argv[1], "pairing") == 0) {
         CHECK(EdrStartProcessMonitor() == STATUS_INVALID_DEVICE_STATE && Starts == 1);
@@ -144,6 +177,7 @@ int main(int argc, char **argv)
     CHECK(!Registered && !EdrRegistered && Stops == 1 && !Errors && Messages == 3);
     CHECK(EdrStopProcessMonitor() == STATUS_SUCCESS && Stops == 1);
     CHECK(Allocations == 1 && Frees == 1 && !Queue.Records);
+    CHECK(Purged);
     if (DuringTransition) {
         CHECK(Queue.Stats.Terminations == 2 && LastEvent.ProcessId == 43);
         CHECK(Queue.Stats.Discarded == 2);

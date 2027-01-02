@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Phase 3.3 · Read-only KMDF telemetry
+
+- Added an exclusive read-only control endpoint, bounded polling, protocol discovery and statistics. Documented lifecycle, security and reconnect behavior.
+- All 45 host tests passed. Both unsigned x64 builds and MSVC analysis finished without warnings or errors. Live device behavior remains unverified.
+
 ## 2026-12-21 — Phase 3.2 · Bounded event queue
 
 - Added a 1,024-record nonpaged FIFO, saturating statistics, startup rollback and aggregate shutdown diagnostics.

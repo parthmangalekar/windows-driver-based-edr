@@ -78,3 +78,63 @@ without assuming it is a native wchar_t string.
 as C and C++ and pass independent binary fixtures to both. Run the
 [full user-mode suite](../README.md#test-process-monitoring) to include the
 driver constructor's byte comparisons and simulated lifecycle checks.
+
+## Phase 3.3 — Polling interface
+
+[EdrIoctl.h](../shared/EdrIoctl.h) extends the interface without changing
+either v1 layout. Use the Windows SDK headers windows.h and winioctl.h
+first in user mode. Open \\.\Global\EdrTelemetry with GENERIC_READ.
+The global DOS link \DosDevices\Global\EdrTelemetry targets
+\Device\EdrTelemetry. Vendor type 0x8000 uses METHOD_BUFFERED and
+FILE_READ_ACCESS for every operation.
+
+| Operation | Function | Code | Output |
+| --- | --- | --- | --- |
+| INFO | 0x800 | 0x80006000 | 24 bytes |
+| READ | 0x801 | 0x80006004 | 32 through 35,360 bytes |
+| STATS | 0x802 | 0x80006008 | 80 bytes |
+
+Every request is exactly 8 bytes, aligned to 4. Send version 1 and size 8
+as two UINT16s, then a UINT32 record limit. Use zero for INFO and STATS.
+READ requires 1–64 and output capacity for the entire requested limit,
+even when empty. Only a complete initialized prefix is returned. Invalid
+requests, unsupported codes and undersized outputs return zero bytes
+without consuming records. The handler copies the request before writing
+the shared system buffer. No blocking read, user pointers or pending work.
+
+INFO (alignment 4) starts with UINT16 version and size, then five UINT32
+values at offsets 4, 8, 12, 16, 20 for batch header bytes, record bytes,
+maximum events, statistics bytes and capacity. STATS (alignment 8) starts
+with UINT16 version and size, then UINT32 capacity, depth and peak at
+4, 8, 12. Eight UINT64 fields at 16 through 72 in order give produced,
+enqueued, dequeued, dropped, shutdown discards, creations, terminations
+and next sequence. See [accounting](queue.md). No address fields exist.
+
+Successful READs advance the sequence even when empty. The post-dequeue
+snapshot includes concurrent drops up to that instant. UINT64_MAX as
+next sequence rejects further reads with STATUS_INTEGER_OVERFLOW. Only a
+fresh driver load resets state. Reopening preserves queue, counters and
+sequence. V1 has no unique stream ID. Treat the first sample after opening
+as a baseline. A failed client write cannot undo a destructive read.
+
+## Control device security and lifetime
+
+The [KMDF device](../driver/Control.c) sets a protected DACL granting
+generic read to LocalSystem and built-in administrators only, uses
+FILE_DEVICE_SECURE_OPEN and rejects child names and opens lacking
+FILE_READ_DATA. One exclusive file object can be open. Duplicated handles
+share it. A sequential default queue serializes requests even in that case.
+Only external device-control requests are handled. Missing operations fail.
+The passive non-power-managed queue never calls untrusted code. A privileged
+caller can still request a large I/O manager buffer before dispatch.
+
+After framework startup, prepare a named device, queue and link. Free
+unconsumed initialization state on failure. Delete the unpublished device
+and its children if queue, link, ring or registration fails. Publish with
+WdfControlFinishInitializing only after successful registration. Open handles
+can prevent unload. Close them first. At unload purge requests synchronously
+outside locks, then drain callbacks and release ring storage. For this
+[non-PnP-only design](https://learn.microsoft.com/windows-hardware/drivers/wdf/using-control-device-objects)
+KMDF deletes the control device after unload returns. No synchronous purge
+is called from its own request callback. Access checks, handle lifetime
+and failure rollback in KMDF require Phase 3.7 runtime verification.
